@@ -19,7 +19,9 @@
   pill 则复用内置行的 `--dsw-alias-*` token，不需要插件自己维护颜色。
 - **系统提示词注入** — 选择语言后，插件会向系统提示词注入一条指令，要求模型用该语言
   书写内部推理过程。选择「跟随系统（自动）」时，插件按下面的顺序确定语言：
-  设置 → 通用 → 语言里**明确选过**的界面语言 → 操作系统区域（宿主 `Intl` 与
+  设置 → 通用 → 语言里**明确选过**的界面语言 → 浏览器/设备上报的系统语言
+  （DSHM 的 `__DSH_LOCALE__` 原生桥优先，回退 `navigator.languages`；即
+  `systemLocale` 字段）→ 宿主探测的操作系统区域（宿主 `Intl` 与
   `LC_ALL` / `LC_MESSAGES` / `LANG` / `LANGUAGE` 环境变量）→ 英文。
   指令在每次组装提示词时求值，因此对**新建会话**生效；已有会话继续使用其已组装的提示词。
 
@@ -63,7 +65,7 @@ dsh plugin --profile web add github:qingmomo233/dsh-thinking-language
 > 包名残留旧名（v1.1 起由 `dsh-plugin-thinking-language` 改为 `dsh-thinking-language`）
 > 会被整包跳过，先 `dsh plugin --profile web remove dsh-plugin-thinking-language` 再装；
 > `engines.dsh` 与当前运行的 DSH 版本不匹配同样会被跳过，日志会写
-> `is incompatible with dsh …`。2.0.2-dsh0.3.0 版要求
+> `is incompatible with dsh …`。2.0.2-dsh0.3.1 版要求
 > `^0.3.0-rc.2`（已按 DSH 0.3.0-rc.2 的升级指南核对客户端与宿主接口）。
 
 ### 关于设置暴露补丁（仅极旧版本需要）
@@ -88,7 +90,7 @@ node scripts/patch-apiproxy.mjs --write  # 确认需要后再写入（会先备�
 
 ## 兼容性
 
-2.0.2-dsh0.3.0 版以 **DSH 0.3.0-rc.2** 为起点，通过
+2.0.2-dsh0.3.1 版以 **DSH 0.3.0-rc.2** 为起点，通过
 `package.json` 的 `engines.dsh`（`^0.3.0-rc.2`）声明；源码取自上游 2.0.1，
 仅放宽并更新了版本声明，客户端资源沿用 2.0.1 的提供方式，
 插件图标通过 `exports["./icon"]` 暴露，插件管理器的标题/说明来自 `exports` 出来的

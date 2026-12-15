@@ -23,6 +23,7 @@ import {
 	THINKING_LANGUAGE_IDS,
 	THINKING_LANGUAGES,
 	THINKING_NAMESPACE,
+	SYSTEM_LOCALE_FIELD,
 	apply,
 	currentLanguage,
 	languageForSystemLocale,
@@ -134,6 +135,7 @@ check("dynamic reminder context registered", registrations.contexts.includes("ap
 // when its schema declares a volatile field, and it edits only volatile paths —
 // an unmarked schema is a namespace the Settings UI cannot see or write.
 check("schema marks the language field volatile", Config.dict[THINKING_LANGUAGE_FIELD].meta.volatile === true);
+check("schema marks the systemLocale field volatile", Config.dict[SYSTEM_LOCALE_FIELD].meta.volatile === true);
 check("schema default resolves to auto", currentLanguage(Config({})) === THINKING_LANGUAGE_DEFAULT);
 
 // A harness without `systemPrompt` must still get its settings namespace. The
@@ -303,6 +305,42 @@ check("an explicit id ignores the detected locale", resolveLanguagePreference("d
 	chineseHost.apply(ctx, { [THINKING_LANGUAGE_FIELD]: "auto" });
 	check("a Chinese host with no stored preference thinks in Chinese", chineseSection({}).includes("简体中文"), chineseSection({}));
 	pinnedIntlLocale = "en-US";
+}
+
+// The DSHM host's own Intl/environment can disagree with the device language;
+// the browser-reported systemLocale must outrank that host detection.
+{
+	pinnedIntlLocale = "en-US";
+	const reportedHost = await import("./lib/index.js?reported-locale");
+	let reportedSection;
+	const prompt = {
+		section(section) {
+			reportedSection = section.text;
+		},
+		context() {}
+	};
+	const ctx = {
+		fiber: { id: "thinking-language-reported" },
+		get(name) {
+			if (name === "systemPrompt") return prompt;
+			if (name === "settings") return {};
+			return undefined;
+		},
+		effect(fn) {
+			const disposer = fn();
+			return () => {
+				if (typeof disposer === "function") disposer();
+			};
+		},
+		inject(services, callback) {
+			if (services.some((name) => ctx.get(name) === undefined)) return () => {};
+			callback(ctx);
+			return () => {};
+		}
+	};
+	Object.defineProperty(ctx, "systemPrompt", { get: () => prompt });
+	reportedHost.apply(ctx, { [THINKING_LANGUAGE_FIELD]: "auto", [SYSTEM_LOCALE_FIELD]: "zh-CN" });
+	check("a browser-reported zh-CN wins over an English host", reportedSection({}).includes("简体中文"), reportedSection({}));
 }
 
 // Explicit values pass through untouched, including ones the catalog dropped.
@@ -612,7 +650,7 @@ if (clientExports !== undefined) {
 	// Both transports are offered: a real harness serves one, and the page must
 	// mount exactly once — through the current generation.
 	clientExports.apply(makeClientCtx({ slots, locale, configForms, settingsScope, logger: { warn: () => {} } }));
-	check("client registers the page through configForms", slotRegistrations.length === 1 && whileServedCalls === 1);
+	check("client registers the page through configForms and reports the system locale", slotRegistrations.length === 1 && whileServedCalls === 2);
 	check("client prefers configForms over the legacy settings scope", scopeListener === undefined);
 	const row = slotRegistrations[0];
 	check("client page targets its own settings section", row?.options.name === "settings.section" && row?.options.id === "thinking-language");
@@ -737,6 +775,14 @@ check(
 check("the reference speaks cosmokit's protocol", volatileWrite in resolvedConfig[THINKING_LANGUAGE_FIELD]);
 resolvedConfig[THINKING_LANGUAGE_FIELD][volatileWrite]("ja");
 check("a committed write reaches the read path", currentLanguage(resolvedConfig) === "ja");
+const resolvedWithLocale = Config["~standard"].validate({
+	[THINKING_LANGUAGE_FIELD]: "auto",
+	[SYSTEM_LOCALE_FIELD]: "zh-CN"
+}).value;
+check(
+	"the systemLocale field resolves to a live reference",
+	typeof resolvedWithLocale[SYSTEM_LOCALE_FIELD]?.get === "function" && resolvedWithLocale[SYSTEM_LOCALE_FIELD].get() === "zh-CN"
+);
 // A profile whose lockfile pinned a schemastery older than 3.18.4 has no
 // `.volatile()` decorator, so the plugin must set the marker and build the
 // reference itself; hiding the decorator for one import reproduces that.
@@ -838,7 +884,7 @@ check("client half declares its runtime packages", Array.isArray(manifest.dsh.cl
 // `engines.dsh` is the ONE field the boot compatibility gate reads: when it is
 // present the peer requirements are ignored, and a range that excludes the
 // running build makes the whole profile bundle be skipped.
-check("package declares the DSH engine range", manifest.engines?.dsh === ">=0.2.2-rc.1 <0.3.0-0", String(manifest.engines?.dsh));
+check("package declares the DSH engine range", manifest.engines?.dsh === "^0.3.0-rc.2", String(manifest.engines?.dsh));
 check("package no longer peers on the removed primitives package", manifest.peerDependencies["@deepseek-ai/dsh-client-ui-primitives"] === undefined && manifest.peerDependenciesMeta === undefined);
 
 // The Plugin Manager reads the locale catalog and the icon WITHOUT activating

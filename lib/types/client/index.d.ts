@@ -24,6 +24,8 @@ export declare const SETTINGS_NS: 'settings.thinking-language';
 export declare const THINKING_NS: 'thinking-language';
 /** Field carrying the selected language id. */
 export declare const THINKING_LANGUAGE_FIELD: 'language';
+/** Field the browser reports the system locale through. */
+export declare const SYSTEM_LOCALE_FIELD: 'systemLocale';
 /** The browser fallback copy of the language catalog. */
 export declare const FALLBACK_LANGUAGES: ThinkingLanguageOption[];
 

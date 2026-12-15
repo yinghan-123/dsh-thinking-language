@@ -20,6 +20,8 @@ export interface ThinkingLanguage {
 export declare const THINKING_LANGUAGE_DEFAULT: 'auto';
 /** Field carrying the selected language id inside the namespace. */
 export declare const THINKING_LANGUAGE_FIELD: 'language';
+/** Field carrying the locale the browser half reports for `auto`. */
+export declare const SYSTEM_LOCALE_FIELD: 'systemLocale';
 /** The settings namespace owned by this plugin. */
 export declare const THINKING_NAMESPACE: 'thinking-language';
 /** The locale settings namespace owned by `@deepseek-ai/dsh-client-locale`. */
@@ -35,6 +37,7 @@ export declare const THINKING_LANGUAGE_IDS: string[];
 /** Durable settings schema (default `auto`; every enum value carries a label; the field is volatile on DSH 0.2.x, marked and referenced by this plugin so an older schemastery works too). */
 export declare const Config: import('@deepseek-ai/schemastery').SchemasteryObject<{
     language: string | VolatileField<string>;
+    systemLocale: string | VolatileField<string>;
 }>;
 
 /**

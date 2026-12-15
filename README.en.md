@@ -26,9 +26,11 @@ and Japanese, or "auto" to follow the system locale.
   system-prompt instruction telling the model to write its internal reasoning
   in that language. With *Follow the system (auto)* the plugin resolves the
   language in this order: the UI language **explicitly chosen** in
-  Settings → General → Language, then the operating-system locale (host `Intl`
-  plus the `LC_ALL` / `LC_MESSAGES` / `LANG` / `LANGUAGE` environment
-  variables), then English. The instruction is evaluated per prompt assembly,
+  Settings → General → Language, then the system locale reported by the
+  browser/device (the DSHM `__DSH_LOCALE__` native bridge first, falling back
+  to `navigator.languages`; the `systemLocale` field), then the host-detected
+  operating-system locale (host `Intl` plus the `LC_ALL` / `LC_MESSAGES` /
+  `LANG` / `LANGUAGE` environment variables), then English. The instruction is evaluated per prompt assembly,
   so it applies to every **new session**. Existing sessions keep the prompt
   they already composed.
 
@@ -87,7 +89,7 @@ install from the app's own plugin market instead (it accepts only a
 > `dsh-plugin-thinking-language` to `dsh-thinking-language` in v1.1) is skipped —
 > `dsh plugin --profile web remove dsh-plugin-thinking-language` first. An
 > `engines.dsh` mismatch against the running dsh version is skipped too; the log
-> says `is incompatible with dsh …`. The 2.0.2-dsh0.3.0 build requires
+> says `is incompatible with dsh …`. The 2.0.2-dsh0.3.1 build requires
 > `^0.3.0-rc.2`.
 
 ### About the settings-exposure patch (very old harnesses only)
@@ -117,7 +119,7 @@ node scripts/patch-apiproxy.mjs --write  # apply (writes a .dsh-thinking-languag
 
 ## Compatibility
 
-This 2.0.2-dsh0.3.0 fork starts at **DSH 0.3.0-rc.2**,
+This 2.0.2-dsh0.3.1 fork starts at **DSH 0.3.0-rc.2**,
 declared through `package.json`'s `engines.dsh` (`^0.3.0-rc.2`). Its source is
 upstream 2.0.1 with only the version declaration widened/updated.
 Client resources follow the 0.2.x contract, the icon is exposed through

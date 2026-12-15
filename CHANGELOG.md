@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.0.2-dsh0.3.1
+
+### Fixed
+
+- **`auto`（跟随系统）在 DSHM 上真正使用设备系统语言。** Host 进程的
+  `Intl`/环境变量不一定反映设备系统语言，而浏览器侧才拿得到真实值。本次把
+  `systemLocale` 链路补回并适配到上游 2.0.1 的代码：客户端启动时优先读取
+  DSHM 注入的 `__DSH_LOCALE__`（回退 `navigator.languages`），把首个合法
+  locale 写入 volatile 字段 `systemLocale`；Host 侧 `apply()` 读取该 live
+  reference，并在 `auto` 解析时按「已存 UI 语言偏好 → 客户端上报的
+  systemLocale → Host 自身探测 → 英文」的顺序匹配。配置 schema 现在同时
+  声明 `language` 与 `systemLocale` 两个 volatile 字段。
+
 ## 2.0.2-dsh0.3.0
 
 ### Changed
