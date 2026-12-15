@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.0.2-dsh0.3.0
+
+### Changed
+
+- **适配 DSH 0.3.0-rc.2。** 源码沿用上游 2.0.1，仅更新版本声明：
+  `engines.dsh` 与 `dsh.compatibility.dsh` 由 `>=0.2.2-rc.1 <0.3.0-0`
+  改为 `^0.3.0-rc.2`，`dshReleases` 标记 `0.3.0-rc.2` 兼容。
+- 已对照 0.3.0-rc.2 的升级指南与运行中的包源码核对插件实际使用的接口：
+  `settings` 服务（导出 `Config` 的 volatile 字段、`settings.configure`）、
+  `systemPrompt.section/context`、客户端 `configForms`、`settings.section`
+  槽位（含 `store` / `label` thunk / `locale` / `inject`）均仍存在；
+  React 19、客户端包 `/client` 写法（浏览器端仍兼容包根 require）与
+  `useTheme` 标准 prop 变更不影响本插件（它只用 `createElement`/`useState`）。
+
 ## 2.0.1
 
 下拉选择框改为 **DeepSeek Harness 原生控件**，并完成浅色 / 深色主题适配。
