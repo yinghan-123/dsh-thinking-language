@@ -59,6 +59,7 @@ const check = (label, ok, extra = "") => {
 // --- 1. host entry against a fake cordis context ----------------------------
 const document = {};
 const registrations = { namespaces: [], sections: [], contexts: [] };
+const promptOptions = { sections: {}, contexts: {} };
 
 const settings = {
 	register(ns, schema) {
@@ -88,10 +89,12 @@ let contextTextThunk = null;
 const systemPrompt = {
 	section(section) {
 		registrations.sections.push(section.name);
+		promptOptions.sections[section.name] = { order: section.order, interpolate: section.interpolate };
 		if (section.name === "app:thinking-language") sectionTextThunk = section.text;
 	},
 	context(context) {
 		registrations.contexts.push(context.name);
+		promptOptions.contexts[context.name] = { order: context.order, interpolate: context.interpolate };
 		if (context.name === "app:thinking-language-reminder") contextTextThunk = context.text;
 	}
 };
@@ -131,6 +134,14 @@ apply(makeCtx());
 check("settings namespace registered", registrations.namespaces.some((entry) => String(entry.ns) === THINKING_NAMESPACE));
 check("system-prompt section registered", registrations.sections.includes("app:thinking-language"));
 check("dynamic reminder context registered", registrations.contexts.includes("app:thinking-language-reminder"));
+check(
+	"section text is never interpolated as a prompt template",
+	promptOptions.sections["app:thinking-language"]?.interpolate === false
+);
+check(
+	"reminder text is never interpolated as a prompt template",
+	promptOptions.contexts["app:thinking-language-reminder"]?.interpolate === false
+);
 // The 0.2.x namespace gate: `@deepseek-ai/dsh-settings` serves an entry only
 // when its schema declares a volatile field, and it edits only volatile paths —
 // an unmarked schema is a namespace the Settings UI cannot see or write.
@@ -354,12 +365,29 @@ check("ru -> reminder names the endonym", ruReminder.includes("Русский"))
 check("ru -> reminder is a single line of context", ruReminder.startsWith("[Thinking language]"));
 check("ru -> instruction demands every reasoning sentence", ruText.includes("every sentence"));
 check("ru -> instruction covers other-language inputs", ruText.includes("even when"));
+check("ru -> instruction declares the highest priority", ruText.includes("highest priority"));
+check("ru -> instruction starts from the first reasoning token", ruText.includes("first reasoning token"));
+check(
+	"ru -> instruction forbids thinking first in another language",
+	ruText.includes("Never think in another language first and then translate.")
+);
 check(
 	"ru -> instruction forbids reasoning in another language",
 	ruText.includes("Never write reasoning sentences in another language.")
 );
-check("ru -> instruction carries the native directive", ruText.includes("Внутренние рассуждения должны всегда вестись на русском языке."));
-check("ru -> reminder strengthens the per-step constraint", ruReminder.includes("including planning") && ruReminder.includes("Внутренние рассуждения должны всегда вестись на русском языке."));
+const ruDirective = "Требование к языку (обязательное, высший приоритет): с первого же слова рассуждений думайте только на русском языке; не рассуждайте на другом языке с последующим переводом.";
+check("ru -> instruction carries the native directive", ruText.includes(ruDirective));
+check("ru -> reminder strengthens the per-step constraint", ruReminder.includes("including planning") && ruReminder.includes(ruDirective));
+check("ru -> reminder declares the highest priority", ruReminder.includes("Highest-priority language rule"));
+check("ru -> reminder forbids thinking first in another language", ruReminder.includes("Never think in another language and translate afterwards."));
+check(
+	"every catalog language carries its native directive in both prompt surfaces",
+	THINKING_LANGUAGES.every((language) => {
+		const instruction = thinkingInstruction(language.id);
+		const reminder = thinkingReminder(language.id);
+		return instruction.includes(language.directive) && reminder.includes(language.directive);
+	})
+);
 document[THINKING_NAMESPACE] = { language: "en" };
 check("switch to en applies immediately", sectionText().includes("English") && !sectionText().includes("Русский"));
 check("switch to en applies to the reminder immediately", reminderText().includes("English") && !reminderText().includes("Русский"));

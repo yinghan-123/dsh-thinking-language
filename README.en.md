@@ -24,12 +24,15 @@ and Japanese, or "auto" to follow the system locale.
   tokens and owns no colour of its own.
 - **Prompt injection** — when a language is selected the plugin injects a
   system-prompt instruction telling the model to write its internal reasoning
-  in that language. The instruction requires every reasoning sentence to use
-  that language, even when tool results, code, logs or web content are in
-  another language; code, identifiers, file paths, commands and technical terms
-  may keep their original form, and a language switch must be corrected
-  immediately. A reinforcement sentence written in the target language is
-  appended. With *Follow the system (auto)* the plugin resolves the
+  in that language. The instruction marks the requirement as **highest
+  priority**, asks for the chosen language from the very first reasoning token,
+  and requires every reasoning sentence to use that language, even when tool
+  results, code, logs or web content are in another language; thinking first in
+  another language and translating afterwards is forbidden; code, identifiers,
+  file paths, commands, URLs, error messages and technical terms may keep
+  their original form, and a language switch must be corrected immediately.
+  A reinforcement sentence written in the target language is appended.
+  With *Follow the system (auto)* the plugin resolves the
   language in this order: the UI language **explicitly chosen** in
   Settings → General → Language, then the system locale reported by the
   browser/device (the DSHM `__DSH_LOCALE__` native bridge first, falling back
@@ -38,7 +41,9 @@ and Japanese, or "auto" to follow the system locale.
 `LANG` / `LANGUAGE` environment variables), then English. The instruction is evaluated per prompt assembly,
   and a dynamic reminder (`app:thinking-language-reminder`) is appended before
   **every model call**, so new sessions apply it immediately and existing
-  sessions receive it from their next step.
+  sessions receive it from their next step. Both registrations set
+  `interpolate: false`, so the instruction text is never parsed as a
+  `{{variable}}` prompt template.
 
 The setting is stored in the standard user-settings document under the
 `thinking-language` namespace, so it survives restarts.
@@ -47,6 +52,25 @@ The setting is stored in the standard user-settings document under the
 > the model's internal thinking/chain-of-thought.
 > These constraints remain a prompt-level nudge: compliance is not guaranteed,
 > and the model may occasionally still think in another language.
+
+### Known limits (measurements from comparable plugins)
+
+- Prompt-level control cannot make reasoning 100% pure: code, identifiers,
+  paths, commands, error messages, URLs and technical terms keep their
+  original form, so English terms inside a Chinese (or other target-language)
+  reasoning trace are expected.
+- Measurements from comparable plugins (e.g. yingjian666/dsh-zh-thinking) show
+  that replacing "must" with stronger words does not measurably raise compliance.
+  This plugin combines "highest priority", "from the first reasoning token" and
+  "never think in another language and translate afterwards" with a per-step
+  dynamic reminder and a native-language reinforcement sentence — close to the
+  strongest a prompt can be — but compliance is still not guaranteed.
+- In long sessions at a high reasoning effort (`high` / `max`), forcing a
+  thinking language may make existing repetition or empty-completion issues
+  appear more often in that language's short phrases (statistics from a
+  comparable plugin; not specific to this one). Lower the reasoning effort or
+  start a new session if that happens; this plugin does not participate in
+  generation and cannot fix model-side issues.
 
 ## Supported languages
 
@@ -97,7 +121,7 @@ install from the app's own plugin market instead (it accepts only a
 > `dsh-plugin-thinking-language` to `dsh-thinking-language` in v1.1) is skipped —
 > `dsh plugin --profile web remove dsh-plugin-thinking-language` first. An
 > `engines.dsh` mismatch against the running dsh version is skipped too; the log
-  > says `is incompatible with dsh …`. The 2.0.3-dsh0.3.1 build requires
+  > says `is incompatible with dsh …`. The 2.0.4-dsh0.3.1 build requires
 > `^0.3.0-rc.2`.
 
 ### About the settings-exposure patch (very old harnesses only)
@@ -127,7 +151,7 @@ node scripts/patch-apiproxy.mjs --write  # apply (writes a .dsh-thinking-languag
 
 ## Compatibility
 
-This 2.0.3-dsh0.3.1 fork starts at **DSH 0.3.0-rc.2**,
+This 2.0.4-dsh0.3.1 fork starts at **DSH 0.3.0-rc.2**,
 declared through `package.json`'s `engines.dsh` (`^0.3.0-rc.2`). Its source is
 upstream 2.0.1 with only the version declaration widened/updated.
 Client resources follow the 0.2.x contract, the icon is exposed through
