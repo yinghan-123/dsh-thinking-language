@@ -352,6 +352,14 @@ check("ru -> instruction keeps the final answer language", ruText.includes("fina
 const ruReminder = reminderText();
 check("ru -> reminder names the endonym", ruReminder.includes("Русский"));
 check("ru -> reminder is a single line of context", ruReminder.startsWith("[Thinking language]"));
+check("ru -> instruction demands every reasoning sentence", ruText.includes("every sentence"));
+check("ru -> instruction covers other-language inputs", ruText.includes("even when"));
+check(
+	"ru -> instruction forbids reasoning in another language",
+	ruText.includes("Never write reasoning sentences in another language.")
+);
+check("ru -> instruction carries the native directive", ruText.includes("Внутренние рассуждения должны всегда вестись на русском языке."));
+check("ru -> reminder strengthens the per-step constraint", ruReminder.includes("including planning") && ruReminder.includes("Внутренние рассуждения должны всегда вестись на русском языке."));
 document[THINKING_NAMESPACE] = { language: "en" };
 check("switch to en applies immediately", sectionText().includes("English") && !sectionText().includes("Русский"));
 check("switch to en applies to the reminder immediately", reminderText().includes("English") && !reminderText().includes("Русский"));

@@ -18,16 +18,20 @@
   同一个组件），选中态、键盘操作、弹层配色以及浅色 / 深色主题切换都由 shell 提供；
   pill 则复用内置行的 `--dsw-alias-*` token，不需要插件自己维护颜色。
 - **系统提示词注入** — 选择语言后，插件会向系统提示词注入一条指令，要求模型用该语言
-  书写内部推理过程。选择「跟随系统（自动）」时，插件按下面的顺序确定语言：
+  书写内部推理过程。指令明确要求推理的每一句都使用所选语言——即使工具结果、代码、日志
+  或网页是其他语言；代码、标识符、路径、命令和技术术语可保留原文；发现切换语言要立即改回。
+  指令末尾还会附一句用目标语言书写的强化句。选择「跟随系统（自动）」时，插件按下面的顺序确定语言：
   设置 → 通用 → 语言里**明确选过**的界面语言 → 浏览器/设备上报的系统语言
   （DSHM 的 `__DSH_LOCALE__` 原生桥优先，回退 `navigator.languages`；即
   `systemLocale` 字段）→ 宿主探测的操作系统区域（宿主 `Intl` 与
   `LC_ALL` / `LC_MESSAGES` / `LANG` / `LANGUAGE` 环境变量）→ 英文。
-  指令在每次组装提示词时求值，因此对**新建会话**生效；已有会话继续使用其已组装的提示词。
+  指令在每次组装提示词时求值，并且**每次模型调用前**都会追加一条动态提醒
+  （`app:thinking-language-reminder`），因此新会话立即生效，旧会话也会从下一步起收到提醒。
 
 设置存储于标准用户设置文档的 `thinking-language` 命名空间，重启后仍保留。
 
 > 注意：该设置只影响模型的内部思考/链式思考，**不会改变**给用户的最终回答语言。
+> 这些约束仍是提示词层面的软约束，不能保证模型 100% 遵守；模型偶尔仍可能用其他语言书写思考。
 
 ## 支持的语言
 
@@ -65,7 +69,7 @@ dsh plugin --profile web add github:qingmomo233/dsh-thinking-language
 > 包名残留旧名（v1.1 起由 `dsh-plugin-thinking-language` 改为 `dsh-thinking-language`）
 > 会被整包跳过，先 `dsh plugin --profile web remove dsh-plugin-thinking-language` 再装；
 > `engines.dsh` 与当前运行的 DSH 版本不匹配同样会被跳过，日志会写
-> `is incompatible with dsh …`。2.0.2-dsh0.3.1 版要求
+> `is incompatible with dsh …`。2.0.3-dsh0.3.1 版要求
 > `^0.3.0-rc.2`（已按 DSH 0.3.0-rc.2 的升级指南核对客户端与宿主接口）。
 
 ### 关于设置暴露补丁（仅极旧版本需要）
@@ -90,7 +94,7 @@ node scripts/patch-apiproxy.mjs --write  # 确认需要后再写入（会先备�
 
 ## 兼容性
 
-2.0.2-dsh0.3.1 版以 **DSH 0.3.0-rc.2** 为起点，通过
+2.0.3-dsh0.3.1 版以 **DSH 0.3.0-rc.2** 为起点，通过
 `package.json` 的 `engines.dsh`（`^0.3.0-rc.2`）声明；源码取自上游 2.0.1，
 仅放宽并更新了版本声明，客户端资源沿用 2.0.1 的提供方式，
 插件图标通过 `exports["./icon"]` 暴露，插件管理器的标题/说明来自 `exports` 出来的
