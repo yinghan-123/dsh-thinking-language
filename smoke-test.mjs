@@ -363,30 +363,48 @@ check("ru -> instruction keeps the final answer language", ruText.includes("fina
 const ruReminder = reminderText();
 check("ru -> reminder names the endonym", ruReminder.includes("Русский"));
 check("ru -> reminder is a single line of context", ruReminder.startsWith("[Thinking language]"));
-check("ru -> instruction demands every reasoning sentence", ruText.includes("every sentence"));
-check("ru -> instruction covers other-language inputs", ruText.includes("even when"));
+check("ru -> instruction covers every reasoning stage", ruText.includes("tool-call rationale") && ruText.includes("self-checks"));
+check("ru -> instruction covers other-language inputs", ruText.includes("even when inputs are in another language"));
 check("ru -> instruction declares the highest priority", ruText.includes("highest priority"));
 check("ru -> instruction starts from the first reasoning token", ruText.includes("first reasoning token"));
 check(
 	"ru -> instruction forbids thinking first in another language",
-	ruText.includes("Never think in another language first and then translate.")
+	ruText.includes("Never think in another language first and translate afterwards.")
 );
 check(
-	"ru -> instruction forbids reasoning in another language",
-	ruText.includes("Never write reasoning sentences in another language.")
+	"ru -> instruction lists the keep-as-is scope",
+	ruText.includes("Code, identifiers, file paths, commands, URLs, error messages")
 );
 const ruDirective = "Требование к языку (обязательное, высший приоритет): с первого же слова рассуждений думайте только на русском языке; не рассуждайте на другом языке с последующим переводом.";
+const ruShort = "Продолжайте рассуждать на русском языке с первой фразы; не рассуждайте сначала на другом языке, а затем переводите.";
 check("ru -> instruction carries the native directive", ruText.includes(ruDirective));
-check("ru -> reminder strengthens the per-step constraint", ruReminder.includes("including planning") && ruReminder.includes(ruDirective));
-check("ru -> reminder declares the highest priority", ruReminder.includes("Highest-priority language rule"));
-check("ru -> reminder forbids thinking first in another language", ruReminder.includes("Never think in another language and translate afterwards."));
+check("ru -> reminder is the short native nudge", ruReminder.includes(ruShort));
+check("ru -> reminder stays compact", ruReminder.length <= 200, `len=${ruReminder.length}`);
 check(
-	"every catalog language carries its native directive in both prompt surfaces",
+	"ru -> the reminder does not repeat the instruction body",
+	!ruReminder.includes("tool-call rationale") && !ruReminder.includes("Code, identifiers")
+);
+check(
+	"every catalog language carries its native directive in the instruction and its short nudge in the reminder",
 	THINKING_LANGUAGES.every((language) => {
 		const instruction = thinkingInstruction(language.id);
 		const reminder = thinkingReminder(language.id);
-		return instruction.includes(language.directive) && reminder.includes(language.directive);
+		return instruction.includes(language.directive) && reminder.includes(language.short);
 	})
+);
+check(
+	"the prompt surfaces stay compact for every catalog language",
+	THINKING_LANGUAGES.every((language) => {
+		const instruction = thinkingInstruction(language.id);
+		const reminder = thinkingReminder(language.id);
+		return instruction.length <= 800 && reminder.length <= 220;
+	}),
+	THINKING_LANGUAGES.map((language) => `${language.id}:${thinkingInstruction(language.id).length}/${thinkingReminder(language.id).length}`).join(" ")
+);
+check(
+	"the instruction states each constraint exactly once",
+	thinkingInstruction("zh-CN").split("Never think in another language first and translate afterwards.").length - 1 === 1 &&
+	thinkingInstruction("zh-CN").split("highest priority").length - 1 === 1
 );
 document[THINKING_NAMESPACE] = { language: "en" };
 check("switch to en applies immediately", sectionText().includes("English") && !sectionText().includes("Русский"));

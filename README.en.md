@@ -26,11 +26,11 @@ and Japanese, or "auto" to follow the system locale.
   system-prompt instruction telling the model to write its internal reasoning
   in that language. The instruction marks the requirement as **highest
   priority**, asks for the chosen language from the very first reasoning token,
-  and requires every reasoning sentence to use that language, even when tool
-  results, code, logs or web content are in another language; thinking first in
-  another language and translating afterwards is forbidden; code, identifiers,
-  file paths, commands, URLs, error messages and technical terms may keep
-  their original form, and a language switch must be corrected immediately.
+  and covers analysis, planning, tool-call rationale, result interpretation,
+  error handling and self-checks — even when tool results, code, logs or web
+  content are in another language; thinking first in another language and
+  translating afterwards is forbidden; code, identifiers, file paths,
+  commands, URLs, error messages and technical terms keep their original form.
   A reinforcement sentence written in the target language is appended.
   With *Follow the system (auto)* the plugin resolves the
   language in this order: the UI language **explicitly chosen** in
@@ -41,7 +41,11 @@ and Japanese, or "auto" to follow the system locale.
 `LANG` / `LANGUAGE` environment variables), then English. The instruction is evaluated per prompt assembly,
   and a dynamic reminder (`app:thinking-language-reminder`) is appended before
   **every model call**, so new sessions apply it immediately and existing
-  sessions receive it from their next step. Both registrations set
+  sessions receive it from their next step. The reminder is deliberately a
+  **single short line** (`[Thinking language] <native short sentence>`):
+  repeating the system prompt there buys nothing, a short nudge is more
+  noticeable, and it keeps the per-round cost on par with the upstream build
+  (about 612 characters / ~189 tokens per round for zh-CN). Both registrations set
   `interpolate: false`, so the instruction text is never parsed as a
   `{{variable}}` prompt template.
 
@@ -61,10 +65,11 @@ The setting is stored in the standard user-settings document under the
   reasoning trace are expected.
 - Measurements from comparable plugins (e.g. yingjian666/dsh-zh-thinking) show
   that replacing "must" with stronger words does not measurably raise compliance.
-  This plugin combines "highest priority", "from the first reasoning token" and
-  "never think in another language and translate afterwards" with a per-step
-  dynamic reminder and a native-language reinforcement sentence — close to the
-  strongest a prompt can be — but compliance is still not guaranteed.
+  This plugin therefore states each constraint exactly once (one English
+  sentence plus a native-language reinforcement in the system prompt, one
+  native-language short line in the per-step reminder) instead of stacking
+  repeated wording — repetition only costs tokens, it does not raise
+  compliance. Compliance is still outside the plugin's control.
 - In long sessions at a high reasoning effort (`high` / `max`), forcing a
   thinking language may make existing repetition or empty-completion issues
   appear more often in that language's short phrases (statistics from a
@@ -121,7 +126,7 @@ install from the app's own plugin market instead (it accepts only a
 > `dsh-plugin-thinking-language` to `dsh-thinking-language` in v1.1) is skipped —
 > `dsh plugin --profile web remove dsh-plugin-thinking-language` first. An
 > `engines.dsh` mismatch against the running dsh version is skipped too; the log
-  > says `is incompatible with dsh …`. The 2.0.4-dsh0.3.1 build requires
+  > says `is incompatible with dsh …`. The 2.0.5-dsh0.3.1 build requires
 > `^0.3.0-rc.2`.
 
 ### About the settings-exposure patch (very old harnesses only)
@@ -151,7 +156,7 @@ node scripts/patch-apiproxy.mjs --write  # apply (writes a .dsh-thinking-languag
 
 ## Compatibility
 
-This 2.0.4-dsh0.3.1 fork starts at **DSH 0.3.0-rc.2**,
+This 2.0.5-dsh0.3.1 fork starts at **DSH 0.3.0-rc.2**,
 declared through `package.json`'s `engines.dsh` (`^0.3.0-rc.2`). Its source is
 upstream 2.0.1 with only the version declaration widened/updated.
 Client resources follow the 0.2.x contract, the icon is exposed through
