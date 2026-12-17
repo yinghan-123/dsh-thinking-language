@@ -101,8 +101,15 @@ Install into **the Harness home you actually run** — check `DSH_HOME` /
 **From GitHub (recommended):**
 
 ```bash
-dsh plugin --profile web add github:qingmomo233/dsh-thinking-language
+dsh plugin --profile web add github:yinghan-123/dsh-thinking-language#compat-0.3.0
 ```
+
+> This repository is the DSH 0.3.0 adaptation branch (`compat-0.3.0`) of
+> [upstream qingmomo233/dsh-thinking-language](https://github.com/qingmomo233/dsh-thinking-language).
+> Upstream 2.0.1 declares `engines.dsh` as `>=0.2.2-rc.1 <0.3.0-0`, so it is
+> skipped as incompatible on DSH 0.3.0; this branch widens the range, adds the
+> DSHM system-locale reporting path and strengthens the thinking-language
+> prompt. Do not install upstream `main` directly on DSH 0.3.0.
 
 **Or from a local source checkout** (replace `<plugin-dir>` with your own local
 path; pnpm resolves it inside the profile directory, so point it at the plugin

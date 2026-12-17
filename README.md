@@ -69,8 +69,14 @@
 **命令行（从 GitHub 安装，推荐）：**
 
 ```bash
-dsh plugin --profile web add github:qingmomo233/dsh-thinking-language
+dsh plugin --profile web add github:yinghan-123/dsh-thinking-language#compat-0.3.0
 ```
+
+> 本仓库是 [上游 qingmomo233/dsh-thinking-language](https://github.com/qingmomo233/dsh-thinking-language)
+> 的 DSH 0.3.0 适配分支（`compat-0.3.0`）：上游 2.0.1 的版本声明
+> `>=0.2.2-rc.1 <0.3.0-0` 在 DSH 0.3.0 上会被判定不兼容而整包跳过，
+> 该分支放宽了版本范围、补齐了 DSHM 的系统语言上报链路，并强化了思考语言提示。
+> 请勿直接安装上游 `main` 分支用于 DSH 0.3.0。
 
 也可装本地源码目录：`dsh plugin --profile web add <插件目录>`（pnpm 在配置目录下解析，
 请给出插件目录本身）。

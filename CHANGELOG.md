@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.0.6-dsh0.3.1
+
+### Fixed
+
+- **修正 fork 的仓库元数据与安装说明仍指向上游。** `package.json` 的
+  `repository` / `homepage` 原为 `qingmomo233/dsh-thinking-language`，
+  中英文 README 的安装命令也仍写上游地址——照着 README 装会装到上游 2.0.1，
+  而它因 `engines.dsh` 为 `>=0.2.2-rc.1 <0.3.0-0` 在 DSH 0.3.0 上会被整包跳过。
+  现在元数据指向本仓库，安装命令改为
+  `github:yinghan-123/dsh-thinking-language#compat-0.3.0`，并在 README 注明
+  本分支与上游的差异。
+
 ## 2.0.5-dsh0.3.1
 
 ### Changed
