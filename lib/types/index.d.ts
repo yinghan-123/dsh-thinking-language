@@ -8,6 +8,10 @@ export interface ThinkingLanguage {
     name: string;
     /** Native endonym shown in the picker and quoted in the model instruction. */
     native: string;
+    /** Mandatory reinforcement sentence written in the target language. */
+    directive: string;
+    /** One-line native reminder appended on every model step. */
+    short: string;
     /**
      * True when a regionless, scriptless locale request (for example the stored
      * locale `fr`) resolves to this entry. Chinese entries are deliberately not
@@ -24,10 +28,6 @@ export declare const THINKING_LANGUAGE_FIELD: 'language';
 export declare const SYSTEM_LOCALE_FIELD: 'systemLocale';
 /** The settings namespace owned by this plugin. */
 export declare const THINKING_NAMESPACE: 'thinking-language';
-/** The locale settings namespace owned by `@deepseek-ai/dsh-client-locale`. */
-export declare const LOCALE_SETTINGS_NAMESPACE: 'locale';
-/** Field inside the locale namespace carrying the explicit system-locale selection. */
-export declare const LOCALE_PREFERENCE_FIELD: 'preference';
 /** The thinking language used when the system locale matches no catalog entry. */
 export declare const FALLBACK_THINKING_LANGUAGE: 'en';
 /** The language catalog, in settings-schema enum order. */

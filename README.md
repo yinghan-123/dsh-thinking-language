@@ -69,14 +69,14 @@
 **命令行（从 GitHub 安装，推荐）：**
 
 ```bash
-dsh plugin --profile web add github:yinghan-123/dsh-thinking-language#compat-0.3.0
+dsh plugin --profile web add github:yinghan-123/dsh-thinking-language
 ```
 
 > 本仓库是 [上游 qingmomo233/dsh-thinking-language](https://github.com/qingmomo233/dsh-thinking-language)
-> 的 DSH 0.3.0 适配分支（`compat-0.3.0`）：上游 2.0.1 的版本声明
-> `>=0.2.2-rc.1 <0.3.0-0` 在 DSH 0.3.0 上会被判定不兼容而整包跳过，
-> 该分支放宽了版本范围、补齐了 DSHM 的系统语言上报链路，并强化了思考语言提示。
-> 请勿直接安装上游 `main` 分支用于 DSH 0.3.0。
+> 的适配分支。上游 2.0.1 的版本声明 `>=0.2.2-rc.1 <0.3.0-0` 在 DSH 0.3.0 上会被判定不兼容
+> 而整包跳过；本仓库 2.1.0 起同时接受 0.2.x 与 0.3.x
+> （`>=0.2.2-rc.1 <0.3.0-0 || ^0.3.0-rc.2`），补齐了 DSHM 的系统语言上报链路，
+> 并强化了思考语言提示。
 
 也可装本地源码目录：`dsh plugin --profile web add <插件目录>`（pnpm 在配置目录下解析，
 请给出插件目录本身）。
@@ -92,17 +92,19 @@ dsh plugin --profile web add github:yinghan-123/dsh-thinking-language#compat-0.3
 > 包名残留旧名（v1.1 起由 `dsh-plugin-thinking-language` 改为 `dsh-thinking-language`）
 > 会被整包跳过，先 `dsh plugin --profile web remove dsh-plugin-thinking-language` 再装；
 > `engines.dsh` 与当前运行的 DSH 版本不匹配同样会被跳过，日志会写
-> `is incompatible with dsh …`。2.0.5-dsh0.3.1 版要求
-> `^0.3.0-rc.2`（已按 DSH 0.3.0-rc.2 的升级指南核对客户端与宿主接口）。
+> `is incompatible with dsh …`。2.1.0 版起 `engines.dsh` 为
+> `>=0.2.2-rc.1 <0.3.0-0 || ^0.3.0-rc.2`，同时覆盖 0.2.x 与 0.3.x；
+> 更早的 2.0.5/2.0.6 只接受 `^0.3.0-rc.2`，在 0.2.3 上会被跳过。
 
-### 关于设置暴露补丁（仅极旧版本需要）
+### 关于设置暴露补丁（仅带旧 apiproxy 的版本需要）
 
-DSH 0.2.6 起，服务端会向浏览器暴露**全部**已注册的设置命名空间；0.2.9 起
-`dsh-host-apiproxy` 已被移除。因此当前版本**无需任何补丁**。
+DSH 0.2.3-alpha.3 及更新版本由 `dsh-api-settings-controller` 通过
+`settings.describe()` 暴露**全部**已注册的设置命名空间，实测核心树中没有
+`WEB_SETTINGS_NAMESPACES` 之类的白名单，因此 **0.2.3-alpha.3 与 0.3.x 无需任何补丁**。
 
-只有在 DSH ≤ 0.2.3（`dsh-host-apiproxy@0.1.0-rc.5`）这类仍使用硬编码白名单
-`WEB_SETTINGS_NAMESPACES` 的旧版本上，才需要把 `thinking-language` 加入白名单，
-否则设置页能显示但无法保存（浏览器收到 `settings-not-exposed`）。脚本会先**检测**白名单是否存在：
+只有在仍携带 `dsh-host-apiproxy` 并且硬编码了 `WEB_SETTINGS_NAMESPACES` 的更早
+0.2.x 构建上，才需要把 `thinking-language` 加入白名单，否则设置页能显示但无法保存
+（浏览器收到 `settings-not-exposed`）。脚本会先**检测**白名单是否存在：
 
 ```bash
 node scripts/patch-apiproxy.mjs          # 预演：只检测并报告，不修改任何文件
@@ -117,9 +119,13 @@ node scripts/patch-apiproxy.mjs --write  # 确认需要后再写入（会先备�
 
 ## 兼容性
 
-2.0.5-dsh0.3.1 版以 **DSH 0.3.0-rc.2** 为起点，通过
-`package.json` 的 `engines.dsh`（`^0.3.0-rc.2`）声明；源码取自上游 2.0.1，
-仅放宽并更新了版本声明，客户端资源沿用 2.0.1 的提供方式，
+2.1.0 版同时支持 **DSH 0.2.x 与 0.3.x**，通过 `package.json` 的
+`engines.dsh`（`>=0.2.2-rc.1 <0.3.0-0 || ^0.3.0-rc.2`）声明；源码取自上游 2.0.1。
+宿主与客户端接口已逐项对照 **DSH 0.2.3-alpha.3**（含 DSHM `0.2.3-alpha.3+dshm.28`）
+核心树核对：`systemPrompt.section/context`（支持 `interpolate: false`）、
+`settings.describe()` 的 volatile 表单暴露与 `configure({auto:false}, fiber)`、
+客户端 `configForms.get/describe/whileServed`、`settings.section` 槽、
+`locale.register/bind` 与 `primitives.Menu` 均与当前用法一致。
 插件图标通过 `exports["./icon"]` 暴露，插件管理器的标题/说明来自 `exports` 出来的
 `locale/{en,zh}.json`，因此**未启用**该插件时也能正确显示。
 

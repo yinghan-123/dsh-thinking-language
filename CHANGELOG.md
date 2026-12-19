@@ -1,5 +1,36 @@
 # Changelog
 
+## 2.1.0
+
+### Changed
+
+- **同时支持 DSH 0.2.x 与 0.3.x。** `engines.dsh` 与 `dsh.compatibility.dsh`
+  由单一 `^0.3.0-rc.2` 放宽为 `>=0.2.2-rc.1 <0.3.0-0 || ^0.3.0-rc.2`，
+  `dshReleases` 补上 `0.2.3-alpha.3`。已对照 DSH 0.2.3-alpha.3 核心树核对：
+  `systemPrompt.section/context`（`interpolate: false`）、`settings.describe()`
+  volatile 表单暴露与 `configure({auto:false}, fiber)`、客户端
+  `configForms.get/describe/whileServed`、`settings.section` 槽、
+  `locale.register/bind`、`primitives.Menu` 均与当前用法一致；0.2.3-alpha.3
+  核心树中没有 `WEB_SETTINGS_NAMESPACES` 白名单，设置命名空间通过
+  `dsh-api-settings-controller` 的 `settings.describe()` 全量暴露，无需补丁。
+- **客户端依赖补齐 `@deepseek-ai/dsh-client-ui-primitives`。** 客户端 bundle
+  顶层直接 `require` 该模块，把它加入 `dsh.client.inject` 以保证模块行先到达。
+- **依赖升到 `@deepseek-ai/schemastery ^3.18.4`**（首个带 `.volatile()` 装饰器的
+  版本），并重新生成 `pnpm-lock.yaml`（原锁文件已过期，`pnpm install
+  --frozen-lockfile` 会失败）。
+- 文档同步：README 的安装命令改为 `github:yinghan-123/dsh-thinking-language`，
+  兼容性与设置暴露补丁说明按 0.2.3-alpha.3 的实测结果改写。
+
+### Fixed
+
+- **修正与 2.0.5 文案不符的测试断言。** 短提醒 `[Thinking language] <母语短句>`
+  不再包含语言自称（「Русский」），`smoke-test.mjs` 与 `cordis-check.mjs` 中相应
+  断言改为检查俄语目标语言短语。
+- **对齐类型声明与运行时导出。** `ThinkingLanguage` 补上 `directive`/`short`；
+  `lib/types/index.d.ts` 移除运行时未导出的 `LOCALE_SETTINGS_NAMESPACE`/
+  `LOCALE_PREFERENCE_FIELD`；客户端声明中未导出的内部常量改为非导出，避免
+  ESM 导入时链接失败。
+
 ## 2.0.6-dsh0.3.1
 
 ### Fixed

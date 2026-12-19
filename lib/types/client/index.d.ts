@@ -3,7 +3,7 @@ import type { Context } from '@deepseek-ai/cordis';
 /** One picker entry (`label` absent for the built-in `auto` entry). */
 export interface ThinkingLanguageOption {
     id: string;
-    /** Endonym plus English name, read from the host-registered settings schema. */
+    /** Endonym alone, read from the host-registered settings schema. */
     label?: string;
 }
 
@@ -20,14 +20,14 @@ export interface ThinkingLanguageOption {
 export declare const THINKING_LANGUAGE_DEFAULT: 'auto';
 /** Dictionary namespace owned by the settings page. */
 export declare const SETTINGS_NS: 'settings.thinking-language';
-/** Settings namespace owned by the host entry. */
-export declare const THINKING_NS: 'thinking-language';
-/** Field carrying the selected language id. */
-export declare const THINKING_LANGUAGE_FIELD: 'language';
-/** Field the browser reports the system locale through. */
-export declare const SYSTEM_LOCALE_FIELD: 'systemLocale';
-/** The browser fallback copy of the language catalog. */
-export declare const FALLBACK_LANGUAGES: ThinkingLanguageOption[];
+/** Settings namespace owned by the host entry (module-internal, not exported). */
+declare const THINKING_NS: 'thinking-language';
+/** Field carrying the selected language id (module-internal, not exported). */
+declare const THINKING_LANGUAGE_FIELD: 'language';
+/** Field the browser reports the system locale through (module-internal, not exported). */
+declare const SYSTEM_LOCALE_FIELD: 'systemLocale';
+/** The browser fallback copy of the language catalog (module-internal, not exported). */
+declare const FALLBACK_LANGUAGES: ThinkingLanguageOption[];
 
 /** Find one namespace's serialized schema in a `describe()` result of either shape. */
 export declare function findNamespaceSchema(described: unknown, ns: string): Record<string, unknown> | undefined;

@@ -111,7 +111,7 @@ const sectionText = () => systemPrompt.sections.get("app:thinking-language").tex
 const contextText = () => systemPrompt.contexts.get("app:thinking-language-reminder").text();
 document[THINKING_NAMESPACE] = { language: "ru" };
 check("section text follows the stored value", sectionText().includes("Русский"));
-check("context text follows the stored value", contextText().includes("Русский"));
+check("context text follows the stored value", contextText().includes("на русском языке"));
 await settings.update(THINKING_NAMESPACE, { language: "ja" });
 check("section text follows a service write", sectionText().includes("日本語") && !sectionText().includes("Русский"));
 check("plugin reads back a service write", currentLanguage(settings) === "ja");

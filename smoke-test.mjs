@@ -361,7 +361,7 @@ check("ru -> instruction names the endonym", ruText.includes("Русский"));
 check("ru -> instruction names the English name", ruText.includes("Russian"));
 check("ru -> instruction keeps the final answer language", ruText.includes("final answer"));
 const ruReminder = reminderText();
-check("ru -> reminder names the endonym", ruReminder.includes("Русский"));
+check("ru -> reminder names the target language in Russian", ruReminder.includes("на русском языке"));
 check("ru -> reminder is a single line of context", ruReminder.startsWith("[Thinking language]"));
 check("ru -> instruction covers every reasoning stage", ruText.includes("tool-call rationale") && ruText.includes("self-checks"));
 check("ru -> instruction covers other-language inputs", ruText.includes("even when inputs are in another language"));
@@ -932,13 +932,23 @@ check("bundle patch exists", existsSync(join(hostDir, manifest.dsh.bundle.patch)
 const patchSource = readFileSync(join(hostDir, manifest.dsh.bundle.patch), "utf8");
 check("bundle patch inserts this package", patchSource.includes(`name: ${manifest.name}`));
 check("package does not require react any more", manifest.peerDependencies.react === undefined);
-check("client half declares its runtime packages", Array.isArray(manifest.dsh.client.inject) && manifest.dsh.client.inject.length > 0);
+check(
+	"client half declares its runtime packages",
+	Array.isArray(manifest.dsh.client.inject) &&
+		manifest.dsh.client.inject.includes("@deepseek-ai/dsh-client-ui-primitives") &&
+		manifest.dsh.client.inject.includes("@deepseek-ai/dsh-client-locale"),
+	JSON.stringify(manifest.dsh.client.inject)
+);
 
 // --- 8b. DSH 0.2.2 host contract ------------------------------------------
 // `engines.dsh` is the ONE field the boot compatibility gate reads: when it is
 // present the peer requirements are ignored, and a range that excludes the
 // running build makes the whole profile bundle be skipped.
-check("package declares the DSH engine range", manifest.engines?.dsh === "^0.3.0-rc.2", String(manifest.engines?.dsh));
+check(
+	"package declares the DSH engine range for 0.2.x and 0.3.x",
+	manifest.engines?.dsh === ">=0.2.2-rc.1 <0.3.0-0 || ^0.3.0-rc.2",
+	String(manifest.engines?.dsh)
+);
 check("package no longer peers on the removed primitives package", manifest.peerDependencies["@deepseek-ai/dsh-client-ui-primitives"] === undefined && manifest.peerDependenciesMeta === undefined);
 
 // The Plugin Manager reads the locale catalog and the icon WITHOUT activating

@@ -101,15 +101,15 @@ Install into **the Harness home you actually run** — check `DSH_HOME` /
 **From GitHub (recommended):**
 
 ```bash
-dsh plugin --profile web add github:yinghan-123/dsh-thinking-language#compat-0.3.0
+dsh plugin --profile web add github:yinghan-123/dsh-thinking-language
 ```
 
-> This repository is the DSH 0.3.0 adaptation branch (`compat-0.3.0`) of
+> This repository is an adaptation fork of
 > [upstream qingmomo233/dsh-thinking-language](https://github.com/qingmomo233/dsh-thinking-language).
 > Upstream 2.0.1 declares `engines.dsh` as `>=0.2.2-rc.1 <0.3.0-0`, so it is
-> skipped as incompatible on DSH 0.3.0; this branch widens the range, adds the
-> DSHM system-locale reporting path and strengthens the thinking-language
-> prompt. Do not install upstream `main` directly on DSH 0.3.0.
+> skipped as incompatible on DSH 0.3.0; since 2.1.0 this fork accepts both
+> 0.2.x and 0.3.x (`>=0.2.2-rc.1 <0.3.0-0 || ^0.3.0-rc.2`), adds the DSHM
+> system-locale reporting path and strengthens the thinking-language prompt.
 
 **Or from a local source checkout** (replace `<plugin-dir>` with your own local
 path; pnpm resolves it inside the profile directory, so point it at the plugin
@@ -133,20 +133,23 @@ install from the app's own plugin market instead (it accepts only a
 > `dsh-plugin-thinking-language` to `dsh-thinking-language` in v1.1) is skipped —
 > `dsh plugin --profile web remove dsh-plugin-thinking-language` first. An
 > `engines.dsh` mismatch against the running dsh version is skipped too; the log
-  > says `is incompatible with dsh …`. The 2.0.5-dsh0.3.1 build requires
-> `^0.3.0-rc.2`.
+  > says `is incompatible with dsh …`. Since 2.1.0 `engines.dsh` is
+> `>=0.2.2-rc.1 <0.3.0-0 || ^0.3.0-rc.2`, covering both 0.2.x and 0.3.x;
+> the earlier 2.0.5/2.0.6 builds only accepted `^0.3.0-rc.2` and are skipped
+> on 0.2.3.
 
-### About the settings-exposure patch (very old harnesses only)
+### About the settings-exposure patch (only builds with the old apiproxy)
 
-Since DSH 0.2.6 the host exposes **every** registered settings namespace to the
-browser, and DSH 0.2.9 removed `dsh-host-apiproxy` entirely. Current builds
-therefore need **no patch at all**.
+DSH 0.2.3-alpha.3 and newer expose **every** registered settings namespace
+through `settings.describe()` in `dsh-api-settings-controller`; the inspected
+core tree contains no `WEB_SETTINGS_NAMESPACES` allowlist, so **0.2.3-alpha.3
+and 0.3.x need no patch at all**.
 
-Only DSH ≤ 0.2.3 (the `dsh-host-apiproxy@0.1.0-rc.5` generation) still keeps a
-hard-coded `WEB_SETTINGS_NAMESPACES` allowlist; there a plugin-owned namespace
-registers host-side but the browser gets `settings-not-exposed`, so the row
-renders but never persists. The script detects the allowlist before touching
-anything:
+Only earlier 0.2.x builds that still ship `dsh-host-apiproxy` with a hard-coded
+`WEB_SETTINGS_NAMESPACES` allowlist need `thinking-language` added there;
+otherwise a plugin-owned namespace registers host-side but the browser gets
+`settings-not-exposed`, so the row renders but never persists. The script
+detects the allowlist before touching anything:
 
 ```bash
 node scripts/patch-apiproxy.mjs          # dry run: detect and report only
@@ -163,10 +166,15 @@ node scripts/patch-apiproxy.mjs --write  # apply (writes a .dsh-thinking-languag
 
 ## Compatibility
 
-This 2.0.5-dsh0.3.1 fork starts at **DSH 0.3.0-rc.2**,
-declared through `package.json`'s `engines.dsh` (`^0.3.0-rc.2`). Its source is
-upstream 2.0.1 with only the version declaration widened/updated.
-Client resources follow the 0.2.x contract, the icon is exposed through
+This 2.1.0 fork supports **DSH 0.2.x and 0.3.x**, declared through
+`package.json`'s `engines.dsh` (`>=0.2.2-rc.1 <0.3.0-0 || ^0.3.0-rc.2`). Its
+source is upstream 2.0.1. The host and client interfaces were checked against
+the **DSH 0.2.3-alpha.3** core tree (including DSHM `0.2.3-alpha.3+dshm.28`):
+`systemPrompt.section/context` (with `interpolate: false`),
+`settings.describe()` volatile exposure and `configure({auto:false}, fiber)`,
+client `configForms.get/describe/whileServed`, the `settings.section` slot,
+`locale.register/bind` and `primitives.Menu` all match the current usage.
+The icon is exposed through
 `exports["./icon"]`, and the plugin-manager title/description come from the
 exported `locale/{en,zh}.json`, so both render even while the plugin is
 **disabled**.
