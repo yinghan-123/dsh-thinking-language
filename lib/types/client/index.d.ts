@@ -11,13 +11,15 @@ export interface ThinkingLanguageOption {
  * The browser half's public surface.
  *
  * The bundle exports exactly these names: `SETTINGS_NS`,
- * `THINKING_LANGUAGE_DEFAULT`, `apply`, `inject`, `findNamespaceSchema`,
- * `readCatalog`, and `readEnumField`. The remaining declarations describe
- * module-internal values that are documented here because they are part of the
- * contract the host half shares.
+ * `THINKING_LANGUAGE_DEFAULT`, `THINKING_LANGUAGE_OFF`, `apply`, `inject`,
+ * `findNamespaceSchema`, `readCatalog`, and `readEnumField`. The remaining
+ * declarations describe module-internal values that are documented here
+ * because they are part of the contract the host half shares.
  */
 /** The "follow the system locale" value shared with the host schema. */
 export declare const THINKING_LANGUAGE_DEFAULT: 'auto';
+/** The "off" value shared with the host schema: no instruction is injected. */
+export declare const THINKING_LANGUAGE_OFF: 'off';
 /** Dictionary namespace owned by the settings page. */
 export declare const SETTINGS_NS: 'settings.thinking-language';
 /** Settings namespace owned by the host entry (module-internal, not exported). */

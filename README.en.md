@@ -9,7 +9,8 @@
 A DeepSeek Harness plugin that lets you switch the language of the agent's
 **thinking/reasoning process** (chain-of-thought). Supports Chinese (Simplified
 and Traditional), English, Russian, French, German, Spanish, Arabic, Portuguese
-and Japanese, or "auto" to follow the system locale.
+and Japanese, "auto" to follow the system locale, or "off" to switch the
+feature off without injecting any instruction.
 
 ## What it does
 
@@ -48,6 +49,11 @@ and Japanese, or "auto" to follow the system locale.
   (about 612 characters / ~189 tokens per round for zh-CN). Both registrations set
   `interpolate: false`, so the instruction text is never parsed as a
   `{{variable}}` prompt template.
+- **An off option** — the last entry of the picker, *Off*, injects no
+  thinking-language instruction at all: the system-prompt section and the
+  per-step reminder are both empty, which switches the feature off inside the
+  plugin without disabling the plugin itself. `off` is not a catalog language
+  and never matches a system locale.
 
 The setting is stored in the standard user-settings document under the
 `thinking-language` namespace, so it survives restarts.
@@ -81,7 +87,7 @@ The setting is stored in the standard user-settings document under the
 
 `auto` (follow the system) · `zh-CN` 简体中文 · `zh-TW` 繁體中文 · `en` English ·
 `ru` Русский · `fr` Français · `de` Deutsch · `es` Español · `ar` العربية ·
-`pt` Português · `ja` 日本語
+`pt` Português · `ja` 日本語 · `off` (off)
 
 *Auto* matches the language tag hierarchically: exact id, then region
 variant, then language code. So `en-US` → English, `ja` → Japanese, `de-AT` →
@@ -90,7 +96,8 @@ mean Simplified while `zh-Hant`, `zh-TW`, `zh-HK`, `zh-MO` mean Traditional.
 Extension subtags (`zh-CN-u-nu-hanidec`) and POSIX modifiers
 (`de_DE.UTF-8@euro`) are ignored, and `C` / `POSIX` count as "unset". Only an
 unrecognised locale falls back to English (matching the shell locale plugin's
-own fallback).
+own fallback). `off` never participates in locale matching; it only takes
+effect when the user picks it explicitly.
 
 ## Install
 
@@ -160,7 +167,7 @@ node scripts/patch-apiproxy.mjs --write  # apply (writes a .dsh-thinking-languag
 
 1. Open **Settings** (gear icon) → **Thinking language** in the left nav.
 2. Pick a language on that page (or choose *Follow the system (auto)* to use
-   the system UI locale).
+   the system UI locale, or *Off* to inject no thinking-language instruction).
 3. Start a **new session** — its thinking process is written in the selected
    language.
 

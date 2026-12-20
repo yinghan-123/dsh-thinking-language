@@ -34,6 +34,8 @@ export declare const FALLBACK_THINKING_LANGUAGE: 'en';
 export declare const THINKING_LANGUAGES: ThinkingLanguage[];
 /** The catalog ids, in catalog order. */
 export declare const THINKING_LANGUAGE_IDS: string[];
+/** The "off" value: no thinking-language instruction is injected at all. */
+export declare const THINKING_LANGUAGE_OFF: 'off';
 /** Durable settings schema (default `auto`; every enum value carries a label; the field is volatile on DSH 0.2.x, marked and referenced by this plugin so an older schemastery works too). */
 export declare const Config: import('@deepseek-ai/schemastery').SchemasteryObject<{
     language: string | VolatileField<string>;
@@ -106,9 +108,9 @@ export declare function resolveLanguagePreference(preference: string | undefined
  * @param systemLocale - optional detected system locale(s).
  */
 export declare function resolveLanguage(settings: SettingsHandle | undefined | null, services?: SettingsReader | undefined | null, systemLocale?: string | string[]): string;
-/** Compose the model instruction for one language id; `auto` and unknown ids yield "". */
+/** Compose the model instruction for one language id; `auto`, `off`, and unknown ids yield "". */
 export declare function thinkingInstruction(language: string | undefined): string;
-/** Compose the per-step dynamic reminder for one language id; `auto` and unknown ids yield "". */
+/** Compose the per-step dynamic reminder for one language id; `auto`, `off`, and unknown ids yield "". */
 export declare function thinkingReminder(language: string | undefined): string;
 
 /** Stable Cordis plugin name. */

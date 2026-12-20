@@ -21,6 +21,7 @@ import {
 	THINKING_LANGUAGE_DEFAULT,
 	THINKING_LANGUAGE_FIELD,
 	THINKING_LANGUAGE_IDS,
+	THINKING_LANGUAGE_OFF,
 	THINKING_LANGUAGES,
 	THINKING_NAMESPACE,
 	SYSTEM_LOCALE_FIELD,
@@ -497,6 +498,8 @@ systemPrompt.section = originalSection;
 // --- 4. text helpers --------------------------------------------------------
 check("instruction is empty for auto", thinkingInstruction(THINKING_LANGUAGE_DEFAULT) === "");
 check("reminder is empty for auto", thinkingReminder(THINKING_LANGUAGE_DEFAULT) === "");
+check("instruction is empty for off", thinkingInstruction(THINKING_LANGUAGE_OFF) === "");
+check("reminder is empty for off", thinkingReminder(THINKING_LANGUAGE_OFF) === "");
 
 // --- 5. client/host catalog drift guard ------------------------------------
 const hostDir = dirname(fileURLToPath(import.meta.url));
@@ -504,7 +507,7 @@ const clientSource = readFileSync(join(hostDir, "lib", "client.js"), "utf8");
 const fallbackBlock = /const FALLBACK_LANGUAGES = \[([\s\S]*?)\];/.exec(clientSource);
 check("client fallback catalog is present", fallbackBlock !== null);
 const clientIds = [...(fallbackBlock?.[1] ?? "").matchAll(/id: "([^"]+)"/g)].map((match) => match[1]);
-const expectedIds = [THINKING_LANGUAGE_DEFAULT, ...THINKING_LANGUAGE_IDS];
+const expectedIds = [THINKING_LANGUAGE_DEFAULT, ...THINKING_LANGUAGE_IDS, THINKING_LANGUAGE_OFF];
 check(
 	"client fallback catalog matches the host catalog",
 	clientIds.length === expectedIds.length && clientIds.every((id, index) => id === expectedIds[index]),
@@ -564,9 +567,10 @@ if (clientExports !== undefined) {
 	check("client derives its catalog from the host schema", derived.length === expectedIds.length && derived.every((entry, index) => entry.id === expectedIds[index]));
 	check(
 		"client schema catalog carries every host label",
-		derived.length === hostLabels.length + 1 &&
+		derived.length === expectedIds.length &&
 			derived[0].id === THINKING_LANGUAGE_DEFAULT &&
-			hostLabels.every((entry, index) => derived[index + 1].id === entry.id && derived[index + 1].label === entry.label),
+			hostLabels.every((entry, index) => derived[index + 1].id === entry.id && derived[index + 1].label === entry.label) &&
+			derived[derived.length - 1].id === THINKING_LANGUAGE_OFF && derived[derived.length - 1].label === undefined,
 		JSON.stringify(derived.slice(0, 3))
 	);
 	const arrayShaped = clientExports.readCatalog([{ ns: THINKING_NAMESPACE, schema: Config.toJSON() }], THINKING_NAMESPACE);
@@ -802,13 +806,14 @@ const unionUid = schemaJson.refs[String(schemaJson.uid)].dict[THINKING_LANGUAGE_
 const union = schemaJson.refs[String(unionUid)];
 const described = union.list.map((uid) => schemaJson.refs[String(uid)]);
 check("schema enum carries every id", described.length === expectedIds.length && described.every((node, index) => node.value === expectedIds[index]));
-check("schema enum carries labels for every language", described.slice(1).every((node) => typeof node.meta?.description === "string" && node.meta.description.length > 0));
+check("schema enum carries labels for every language", described.slice(1, 1 + THINKING_LANGUAGES.length).every((node) => typeof node.meta?.description === "string" && node.meta.description.length > 0));
 check("schema leaves auto unlabelled, as before", described[0]?.value === THINKING_LANGUAGE_DEFAULT && described[0]?.meta?.description === undefined);
+check("schema leaves off unlabelled too", described[described.length - 1]?.value === THINKING_LANGUAGE_OFF && described[described.length - 1]?.meta?.description === undefined);
 // The picker label must be the endonym alone — the string the row has always
 // rendered. A label carrying extra text would silently change the UI.
 check(
 	"schema labels are the plain endonyms",
-	described.slice(1).every((node, index) => node.meta.description === THINKING_LANGUAGES[index]?.native),
+	described.slice(1, 1 + THINKING_LANGUAGES.length).every((node, index) => node.meta.description === THINKING_LANGUAGES[index]?.native),
 	described.slice(0, 3).map((node) => node.meta?.description).join(" | ")
 );
 
@@ -868,30 +873,39 @@ const FROZEN_COPY = [
 	'"title": "思考语言"',
 	'"hint": "选择模型思考过程使用的语言，新会话生效。"',
 	'"lang.auto": "跟随系统"',
+	'"lang.off": "关闭"',
 	'"title": "Thinking language"',
 	'"hint": "Language used for the model\'s reasoning/thinking process. Applies to new sessions."',
 	'"lang.auto": "Follow the system (auto)"',
+	'"lang.off": "Off"',
 	'"title": "Язык размышлений"',
 	'"hint": "Язык для процесса рассуждений модели. Применяется к новым сессиям."',
 	'"lang.auto": "Следовать за системой (авто)"',
+	'"lang.off": "Отключено"',
 	'"title": "Langue de réflexion"',
 	'"hint": "Langue utilisée pour le raisonnement du modèle. S\'applique aux nouvelles sessions."',
 	'"lang.auto": "Suivre le système (auto)"',
+	'"lang.off": "Désactivé"',
 	'"title": "Denksprache"',
 	'"hint": "Sprache für den Denkprozess des Modells. Gilt für neue Sitzungen."',
 	'"lang.auto": "Dem System folgen (auto)"',
+	'"lang.off": "Aus"',
 	'"title": "Idioma de razonamiento"',
 	'"hint": "Idioma para el proceso de razonamiento del modelo. Se aplica a sesiones nuevas."',
 	'"lang.auto": "Seguir al sistema (auto)"',
+	'"lang.off": "Desactivado"',
 	'"title": "思考言語"',
 	'"hint": "モデルの思考プロセスで使う言語。新しいセッションに適用されます。"',
 	'"lang.auto": "システムに従う（自動）"',
+	'"lang.off": "オフ"',
 	'"title": "لغة التفكير"',
 	'"hint": "اللغة المستخدمة في عملية تفكير النموذج. تُطبَّق على الجلسات الجديدة."',
 	'"lang.auto": "اتّباع النظام (تلقائي)"',
+	'"lang.off": "معطّل"',
 	'"title": "Idioma do raciocínio"',
 	'"hint": "Idioma usado no processo de raciocínio do modelo. Aplica-se a novas sessões."',
-	'"lang.auto": "Seguir o sistema (automático)"'
+	'"lang.auto": "Seguir o sistema (automático)"',
+	'"lang.off": "Desativado"'
 ];
 const missingCopy = FROZEN_COPY.filter((literal) => !clientSource.includes(literal));
 check("settings page copy is byte-for-byte unchanged", missingCopy.length === 0, missingCopy.join(" | "));
