@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.3.1
+
+### Fixed
+
+- **守卫注册崩溃（2.3.0 引入）。** 守卫分支误把 `defineStore` 的声明对象当作已创建
+  的 store 句柄，在 `whileServed` 回调里立即调用 `store.actions.sync`——`actions`
+  只存在于 `create()` 的返回值上，首次同步即抛 TypeError，其后的槽注册代码未执行，
+  守卫从未挂载（设置页是独立分支，不受影响）。改为经由 `store` 注册选项交给槽系统
+  创建句柄，在 `inject(actions)` 回调中绑定 actions 后完成首次同步；组件改读
+  `useStore`，UI 语言以普通注入 observable 传入。
+
 ## 2.3.0
 
 ### Added
