@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.3.2
+
+### Fixed
+
+- **守卫状态改走标准 hook 源，不再依赖 store 席位句柄。** 2.3.1 修好了注册崩溃，但
+  守卫组件仍依赖 `store` 注册选项创建的句柄绑定 `useStore`，其创建时机与 inject
+  回调时序在真实渲染管线中不可靠——与"宿主侧计数正常、显示层未拦截"的现象吻合。
+  现改为官方推理翻译正文在同一槽位上使用的 `hooks` 标准源机制（shell 自身的
+  turn-tail 渲染器亦用此机制）：守卫自持一个 getSnapshot/subscribe observable，
+  由设置作用域订阅驱动，经 `inject` 面以 `useGuardState` hook 注入；组件在 hook
+  缺失时失效安全（照常渲染内容，绝不崩溃或误拦）。
+
 ## 2.3.1
 
 ### Fixed
