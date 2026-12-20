@@ -39,7 +39,10 @@ feature off without injecting any instruction.
   browser/device (the DSHM `__DSH_LOCALE__` native bridge first, falling back
   to `navigator.languages`; the `systemLocale` field), then the host-detected
   operating-system locale (host `Intl` plus the `LC_ALL` / `LC_MESSAGES` /
-`LANG` / `LANGUAGE` environment variables), then English. The instruction is evaluated per prompt assembly,
+`LANG` / `LANGUAGE` environment variables), then English. The reported locale
+is re-read on a timer (once a minute) and whenever the page becomes visible
+again, so a system-language change during runtime takes effect on the next
+model call — no app restart needed. The instruction is evaluated per prompt assembly,
   and a dynamic reminder (`app:thinking-language-reminder`) is appended before
   **every model call**, so new sessions apply it immediately and existing
   sessions receive it from their next step. The reminder is deliberately a

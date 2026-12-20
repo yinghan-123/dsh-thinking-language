@@ -522,6 +522,7 @@ check(
 	clientOptions.length === hostLabels.length && clientOptions.every((entry, index) => entry.id === hostLabels[index].id && entry.label === hostLabels[index].label)
 );
 check("client bundle declares the auto entry first", clientIds[0] === THINKING_LANGUAGE_DEFAULT);
+check("client rechecks the reported system language for real-time auto", clientSource.includes("LOCALE_RECHECK_MS") && clientSource.includes("visibilitychange") && clientSource.includes("setInterval(recheck, LOCALE_RECHECK_MS)"));
 check("client bundle does not require an optional seed word eagerly", !/^\s*let \w+ = require\("@deepseek-ai\/dsh-client-(store|runtime)/m.test(clientSource));
 
 // The client half is a browser bundle, but its factory is plain synchronous
