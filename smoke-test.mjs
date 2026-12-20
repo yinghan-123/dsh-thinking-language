@@ -29,6 +29,7 @@ import {
 	GUARD_SCRIPTS,
 	GUARD_TARGET_RATIO,
 	VIOLATIONS_FIELD,
+	GUARD_ENABLED_FIELD,
 	apply,
 	currentLanguage,
 	guardScriptCounts,
@@ -833,6 +834,7 @@ check("schema leaves auto unlabelled, as before", described[0]?.value === THINKI
 check("schema leaves off unlabelled too", described[described.length - 1]?.value === THINKING_LANGUAGE_OFF && described[described.length - 1]?.meta?.description === undefined);
 const objectNode = schemaJson.refs[String(schemaJson.uid)];
 check("schema carries the guard violations field", objectNode?.dict?.[VIOLATIONS_FIELD] !== undefined);
+check("schema carries the guard enable field", objectNode?.dict?.[GUARD_ENABLED_FIELD] !== undefined);
 // The picker label must be the endonym alone — the string the row has always
 // rendered. A label carrying extra text would silently change the UI.
 check(

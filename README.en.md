@@ -61,10 +61,12 @@ model call — no app restart needed. The instruction is evaluated per prompt as
   script-family ratio check blocks it from display when the resolved target
   language clearly does not match, with a "Show original anyway" escape hatch;
   compliant samples render as usual. The Host counts every non-compliant
-  reasoning step (shown on the settings page). Note: the guard takes the
-  single-owner `conversation.chat.reasoning.body` slot and is therefore
-  mutually exclusive with the official reasoning-translation plugin — keep
-  exactly one enabled. The guard only acts on display; generation-level
+  reasoning step (shown on the settings page). The guard has its own toggle
+  on the settings page (the *Reasoning guard* row): turning it off keeps only
+  the prompt injection, with no blocking and no counting. Note: the guard
+  takes the single-owner `conversation.chat.reasoning.body` slot and is
+  therefore mutually exclusive with the official reasoning-translation plugin
+  — keep exactly one enabled. The guard only acts on display; generation-level
   interception is not available.
 
 The setting is stored in the standard user-settings document under the
