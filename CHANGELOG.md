@@ -1,5 +1,29 @@
 # Changelog
 
+## 2.3.0
+
+### Added
+
+- **思考语言守卫（显示层，实验性）。** 客户端注册 `conversation.chat.reasoning.body`，
+  展开思考时按语系占比检测原文：与目标语言明显不符（样本 ≥ 40 个字母且目标语系占比
+  < 30%）时阻止显示，给出守卫提示与「仍要查看原文」按钮；合规、样本过短或选择「关闭」
+  时照常经 `conversation.chat.reasoning.content` 渲染。「自动」的目标语言在浏览器侧按
+  界面语言 → 已上报的 `systemLocale` → 英文 解析（宿主的 Intl/环境变量候选在浏览器
+  不可见，DSHM 路径下两者一致）。
+- **宿主侧违规检测与计数。** 宿主以 global 订阅观察 `agent/assistant-stream` 中每个已
+  定稿的 reasoning 块，用与客户端相同的检测表判定违规；违规时经 `settings.update` 把
+  计数合并写入设置命名空间新增的 volatile 字段 `violations`（默认 0），并记一条 warn
+  日志。设置页「思考语言」显示累计违规步数。
+- 生成层无法拦截模型输出（agent-loop 没有内容校验钩子）：守卫只作用于显示与统计。
+
+### Changed
+
+- **与官方「推理内容机器翻译」互斥。** `conversation.chat.reasoning.body` 为 single 槽，
+  守卫与翻译插件的正文组件不能同时渲染（先注册者生效）。需要使用时只能二选一。
+- 设置 schema 新增 volatile 字段 `violations`；客户端设置页镜像该字段并显示统计。
+- 检测为语系级启发式：代码、术语按设计保留原文不会被误杀；拉丁语系内部
+  （en/fr/de/es/pt）与简繁中文（同属 han）不做区分。
+
 ## 2.2.1
 
 ### Changed

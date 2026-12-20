@@ -57,6 +57,15 @@ model call — no app restart needed. The instruction is evaluated per prompt as
   per-step reminder are both empty, which switches the feature off inside the
   plugin without disabling the plugin itself. `off` is not a catalog language
   and never matches a system locale.
+- **A reasoning guard (experimental)** — when a thinking sample is expanded, a
+  script-family ratio check blocks it from display when the resolved target
+  language clearly does not match, with a "Show original anyway" escape hatch;
+  compliant samples render as usual. The Host counts every non-compliant
+  reasoning step (shown on the settings page). Note: the guard takes the
+  single-owner `conversation.chat.reasoning.body` slot and is therefore
+  mutually exclusive with the official reasoning-translation plugin — keep
+  exactly one enabled. The guard only acts on display; generation-level
+  interception is not available.
 
 The setting is stored in the standard user-settings document under the
 `thinking-language` namespace, so it survives restarts.

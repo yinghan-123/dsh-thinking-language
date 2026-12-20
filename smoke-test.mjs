@@ -25,8 +25,14 @@ import {
 	THINKING_LANGUAGES,
 	THINKING_NAMESPACE,
 	SYSTEM_LOCALE_FIELD,
+	GUARD_MIN_LETTERS,
+	GUARD_SCRIPTS,
+	GUARD_TARGET_RATIO,
+	VIOLATIONS_FIELD,
 	apply,
 	currentLanguage,
+	guardScriptCounts,
+	guardVerdict,
 	languageForSystemLocale,
 	localeChain,
 	normalizeLocale,
@@ -581,6 +587,21 @@ if (clientExports !== undefined) {
 	const wrongShape = clientExports.readCatalog({ namespaces: [{ ns: THINKING_NAMESPACE, schema: { uid: 1, refs: {} } }] }, THINKING_NAMESPACE);
 	check("client falls back on an unparseable schema", wrongShape.length === expectedIds.length);
 
+	// The guard's detection table lives in both halves; drift would make the
+	// browser guard and the host counter disagree about what "wrong language"
+	// means. Thresholds are part of the same contract.
+	const clientGuardTable = /const GUARD_SCRIPTS = (\{[\s\S]*?\});/.exec(clientSource);
+	check("client guard script table is present", clientGuardTable !== null);
+	check("client guard script table matches the host", clientGuardTable !== null && JSON.stringify(eval(clientGuardTable[1])) === JSON.stringify(GUARD_SCRIPTS));
+	const clientGuardThresholds = /const GUARD_MIN_LETTERS = (\d+);[\s\S]*?const GUARD_TARGET_RATIO = ([\d.]+);/.exec(clientSource);
+	check("client guard thresholds match the host", clientGuardThresholds !== null && Number(clientGuardThresholds[1]) === GUARD_MIN_LETTERS && Number(clientGuardThresholds[2]) === GUARD_TARGET_RATIO);
+	check("guard passes a short sample", guardVerdict("短".repeat(10), "zh-CN").compliant === true);
+	check("guard blocks an English sample for a Chinese target", guardVerdict("Let me think this through carefully. ".repeat(4), "zh-CN").compliant === false);
+	check("guard passes a Chinese sample", guardVerdict("让我仔细想想这个问题。".repeat(8), "zh-CN").compliant === true);
+	check("guard never blocks for an unknown target", guardVerdict("Let me think this through carefully. ".repeat(4), "xx-YY").compliant === true);
+	const guardCounts = guardScriptCounts("中文abc");
+	check("guard script counts separate families", guardCounts.han === 2 && guardCounts.latin === 3);
+
 	// apply() must reach the row registration on a complete harness and degrade
 	// (registering dictionaries only) when no settings transport is present.
 	// The transport is named `configForms` on dsh 0.2.x and `settingsScope`
@@ -810,6 +831,8 @@ check("schema enum carries every id", described.length === expectedIds.length &&
 check("schema enum carries labels for every language", described.slice(1, 1 + THINKING_LANGUAGES.length).every((node) => typeof node.meta?.description === "string" && node.meta.description.length > 0));
 check("schema leaves auto unlabelled, as before", described[0]?.value === THINKING_LANGUAGE_DEFAULT && described[0]?.meta?.description === undefined);
 check("schema leaves off unlabelled too", described[described.length - 1]?.value === THINKING_LANGUAGE_OFF && described[described.length - 1]?.meta?.description === undefined);
+const objectNode = schemaJson.refs[String(schemaJson.uid)];
+check("schema carries the guard violations field", objectNode?.dict?.[VIOLATIONS_FIELD] !== undefined);
 // The picker label must be the endonym alone — the string the row has always
 // rendered. A label carrying extra text would silently change the UI.
 check(
