@@ -41,6 +41,7 @@ import {
 	resolveLanguage,
 	resolveLanguagePreference,
 	systemLocaleCandidates,
+	thinkingCorrection,
 	thinkingInstruction,
 	thinkingReminder
 } from "./lib/index.js";
@@ -400,6 +401,12 @@ check(
 		return instruction.includes(language.directive) && reminder.includes(language.short);
 	})
 );
+check(
+	"every catalog language carries a corrective nudge",
+	THINKING_LANGUAGES.every((language) => typeof language.correction === "string" && language.correction.length > 0)
+);
+check("correction is empty for auto, off, and unknown ids", thinkingCorrection(THINKING_LANGUAGE_DEFAULT) === "" && thinkingCorrection(THINKING_LANGUAGE_OFF) === "" && thinkingCorrection("xx-YY") === "");
+check("correction carries the thinking-language prefix", thinkingCorrection("zh-CN").startsWith("[Thinking language] "));
 check(
 	"the prompt surfaces stay compact for every catalog language",
 	THINKING_LANGUAGES.every((language) => {

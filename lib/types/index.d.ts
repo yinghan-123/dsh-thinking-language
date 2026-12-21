@@ -12,6 +12,8 @@ export interface ThinkingLanguage {
     directive: string;
     /** One-line native reminder appended on every model step. */
     short: string;
+    /** Corrective nudge emitted after a detected non-compliant reasoning block. */
+    correction: string;
     /**
      * True when a regionless, scriptless locale request (for example the stored
      * locale `fr`) resolves to this entry. Chinese entries are deliberately not
@@ -112,6 +114,8 @@ export declare function resolveLanguage(settings: SettingsHandle | undefined | n
 export declare function thinkingInstruction(language: string | undefined): string;
 /** Compose the per-step dynamic reminder for one language id; `auto`, `off`, and unknown ids yield "". */
 export declare function thinkingReminder(language: string | undefined): string;
+/** Compose the corrective reminder for one language id; `auto`, `off`, and unknown ids yield "". */
+export declare function thinkingCorrection(language: string | undefined): string;
 
 /** Stable Cordis plugin name. */
 export declare const name: 'thinking-language';
