@@ -30,6 +30,8 @@ import {
 	GUARD_TARGET_RATIO,
 	VIOLATIONS_FIELD,
 	GUARD_ENABLED_FIELD,
+	GUARD_RATIO_FIELD,
+	GUARD_MIN_LETTERS_FIELD,
 	apply,
 	currentLanguage,
 	guardScriptCounts,
@@ -603,6 +605,23 @@ if (clientExports !== undefined) {
 	check("client guard script table matches the host", clientGuardTable !== null && JSON.stringify(eval(clientGuardTable[1])) === JSON.stringify(GUARD_SCRIPTS));
 	const clientGuardThresholds = /const GUARD_MIN_LETTERS = (\d+);[\s\S]*?const GUARD_TARGET_RATIO = ([\d.]+);/.exec(clientSource);
 	check("client guard thresholds match the host", clientGuardThresholds !== null && Number(clientGuardThresholds[1]) === GUARD_MIN_LETTERS && Number(clientGuardThresholds[2]) === GUARD_TARGET_RATIO);
+	// The tunable thresholds travel through both halves' verdict functions; a
+	// drift there would make the display guard and the host counter disagree
+	// about custom settings. Compare verdicts across a sample matrix, including
+	// custom thresholds and out-of-range values (both halves must fall back to
+	// the built-in defaults for those).
+	const clientGuardRegion = /\/\/#region dsh-thinking-language\/guard\.js\n([\s\S]*?)\/\/#endregion/.exec(clientSource);
+	check("client guard region is present", clientGuardRegion !== null);
+	const clientGuardFns = clientGuardRegion === null ? undefined : eval(`(function(FALLBACK_LANGUAGES, THINKING_LANGUAGE_DEFAULT, THINKING_LANGUAGE_OFF){ ${clientGuardRegion[1]}; return { guardVerdict }; })(${JSON.stringify(eval("[" + fallbackBlock[1] + "]"))}, "auto", "off")`);
+	const guardMatrix = [
+		["让我仔细想想这个问题。".repeat(8), "zh-CN", undefined],
+		["Let me think this through carefully. ".repeat(4), "zh-CN", undefined],
+		["让我仔细想想这个问题。".repeat(8), "ru", { minLetters: 40, targetRatio: 0.3 }],
+		["Let me think. ".repeat(3), "zh-CN", { minLetters: 10, targetRatio: 0.1 }],
+		["Let me think. ".repeat(3), "zh-CN", { minLetters: 500, targetRatio: 0.9 }],
+		["让我仔细想想这个问题。".repeat(8), "zh-CN", { minLetters: -5, targetRatio: 5 }]
+	];
+	check("client guard verdicts match the host, including custom thresholds", clientGuardFns !== undefined && guardMatrix.every(([text, target, options]) => JSON.stringify(guardVerdict(text, target, options)) === JSON.stringify(clientGuardFns.guardVerdict(text, target, options))));
 	check("guard passes a short sample", guardVerdict("短".repeat(10), "zh-CN").compliant === true);
 	check("guard blocks an English sample for a Chinese target", guardVerdict("Let me think this through carefully. ".repeat(4), "zh-CN").compliant === false);
 	check("guard passes a Chinese sample", guardVerdict("让我仔细想想这个问题。".repeat(8), "zh-CN").compliant === true);
@@ -842,6 +861,7 @@ check("schema leaves off unlabelled too", described[described.length - 1]?.value
 const objectNode = schemaJson.refs[String(schemaJson.uid)];
 check("schema carries the guard violations field", objectNode?.dict?.[VIOLATIONS_FIELD] !== undefined);
 check("schema carries the guard enable field", objectNode?.dict?.[GUARD_ENABLED_FIELD] !== undefined);
+check("schema carries the guard threshold fields", objectNode?.dict?.[GUARD_RATIO_FIELD] !== undefined && objectNode?.dict?.[GUARD_MIN_LETTERS_FIELD] !== undefined);
 // The picker label must be the endonym alone — the string the row has always
 // rendered. A label carrying extra text would silently change the UI.
 check(

@@ -63,8 +63,11 @@ model call — no app restart needed. The instruction is evaluated per prompt as
   compliant samples render as usual. The Host counts every non-compliant
   reasoning step (shown on the settings page), and after a detection the
   session's next-step reminder switches to a corrective line demanding the
-  target language until the model complies again. The guard has its own
-  toggle on the settings page (the *Reasoning guard* row): turning it off
+  target language until the model complies again. The detection thresholds
+  are adjustable on the settings page (the *Guard thresholds* row:
+  target-script ratio and minimum letters, with a reset button) — lower the
+  ratio for code-heavy thinking. The guard has its own toggle on the settings
+  page (the *Reasoning guard* row): turning it off
   keeps only the prompt injection, with no blocking, counting, or correcting.
   Note: the guard takes the single-owner `conversation.chat.reasoning.body` slot and is
   therefore mutually exclusive with the official reasoning-translation plugin
