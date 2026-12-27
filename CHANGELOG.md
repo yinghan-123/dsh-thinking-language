@@ -1,5 +1,32 @@
 # Changelog
 
+## 2.7.0
+
+### Added
+
+- **兼容 DSH 0.4.0。** `engines.dsh` 与 `dsh.compatibility.dsh` 追加
+  `^0.4.0-rc.1`，在原有 0.2.x / 0.3.x 之外覆盖 DSH 0.4.0 线（`dshReleases`
+  标记 `0.4.0-rc.1` 兼容）。运行时 JS 零改动：已对照 **0.4.0-rc.1**
+  （DSHM `0.4.0-rc.1+dshm.53`）核心树逐项复核插件使用的全部接口——
+  `systemPrompt.section/context`（含 `interpolate: false`）、
+  `settings.configure({auto:false}, fiber)` 与 `volatileForm`、客户端
+  `configForms.get/describe/whileServed`、`settings.section` 槽（0.4.0 为
+  section 组件新增 owner `close`，属增量参数）、`locale.register/bind`、
+  `primitives.Menu` 与 `IconChevronDownOutlineRegular`——均与现有用法一致，
+  属版本声明过期而非接口变更。
+
+### Fixed
+
+- **修复两处 2.6.0 遗留的测试失修（仅测试代码，运行时 JS 不变）。**
+  `smoke-test.mjs` 的宿主假 ctx 缺少 `on()`，2.5.0 引入的守卫观察器
+  （`observeCtx.on("agent/assistant-stream", …, { global: true })`）在自测里
+  直接抛 TypeError；现以共享的 `withEventBus` 假件补齐全部四个测试上下文，并
+  断言订阅发生。守卫漂移检查里 `eval(GUARD_SCRIPTS 捕获)` 把对象字面量按语句
+  解析而报语法错，现按表达式求值（加括号）。`smoke-test.mjs` 与
+  `cordis-check.mjs` 的「settings 页恰好注册一个 slot」断言未计入 2.3.0 起合法
+  注册的 `conversation.chat.reasoning.body` 守卫 slot（实测 pages=1 of 2）；现
+  只统计 `settings.section` 注册，并按槽名（而非序号）选取页面条目断言其属性。
+
 ## 2.6.0
 
 ### Added

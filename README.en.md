@@ -134,7 +134,8 @@ dsh plugin --profile web add github:yinghan-123/dsh-thinking-language
 > [upstream qingmomo233/dsh-thinking-language](https://github.com/qingmomo233/dsh-thinking-language).
 > Upstream 2.0.1 declares `engines.dsh` as `>=0.2.2-rc.1 <0.3.0-0`, so it is
 > skipped as incompatible on DSH 0.3.0; since 2.1.0 this fork accepts both
-> 0.2.x and 0.3.x (`>=0.2.2-rc.1 <0.3.0-0 || ^0.3.0-rc.2`), adds the DSHM
+> 0.2.x and 0.3.x, and since 2.7.0 the DSH 0.4.0 line as well
+> (`>=0.2.2-rc.1 <0.3.0-0 || ^0.3.0-rc.2 || ^0.4.0-rc.1`), adds the DSHM
 > system-locale reporting path and strengthens the thinking-language prompt.
 
 **Or from a local source checkout** (replace `<plugin-dir>` with your own local
@@ -161,6 +162,7 @@ install from the app's own plugin market instead (it accepts only a
 > `engines.dsh` mismatch against the running dsh version is skipped too; the log
   > says `is incompatible with dsh …`. Since 2.1.0 `engines.dsh` is
 > `>=0.2.2-rc.1 <0.3.0-0 || ^0.3.0-rc.2`, covering both 0.2.x and 0.3.x;
+> since 2.7.0 it also accepts `|| ^0.4.0-rc.1`, covering the DSH 0.4.0 line;
 > the earlier 2.0.5/2.0.6 builds only accepted `^0.3.0-rc.2` and are skipped
 > on 0.2.3.
 
@@ -192,14 +194,19 @@ node scripts/patch-apiproxy.mjs --write  # apply (writes a .dsh-thinking-languag
 
 ## Compatibility
 
-This 2.1.0 fork supports **DSH 0.2.x and 0.3.x**, declared through
-`package.json`'s `engines.dsh` (`>=0.2.2-rc.1 <0.3.0-0 || ^0.3.0-rc.2`). Its
+The 2.7.0 fork supports **DSH 0.2.x, 0.3.x and 0.4.0**, declared through
+`package.json`'s `engines.dsh`
+(`>=0.2.2-rc.1 <0.3.0-0 || ^0.3.0-rc.2 || ^0.4.0-rc.1`). Its
 source is upstream 2.0.1. The host and client interfaces were checked against
-the **DSH 0.2.3-alpha.3** core tree (including DSHM `0.2.3-alpha.3+dshm.28`):
+the **DSH 0.2.3-alpha.3** core tree (including DSHM `0.2.3-alpha.3+dshm.28`) and
+the **DSH 0.4.0-rc.1** core tree (including DSHM `0.4.0-rc.1+dshm.53`):
 `systemPrompt.section/context` (with `interpolate: false`),
 `settings.describe()` volatile exposure and `configure({auto:false}, fiber)`,
 client `configForms.get/describe/whileServed`, the `settings.section` slot,
-`locale.register/bind` and `primitives.Menu` all match the current usage.
+`locale.register/bind` and `primitives.Menu`/`IconChevronDownOutlineRegular`
+all match the current usage (0.4.0 adds an owner-provided `close` prop to
+section components, which is additive) — on 0.4.0 only the version declaration
+needed widening; the runtime JS is unchanged.
 The icon is exposed through
 `exports["./icon"]`, and the plugin-manager title/description come from the
 exported `locale/{en,zh}.json`, so both render even while the plugin is

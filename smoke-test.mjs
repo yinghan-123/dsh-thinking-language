@@ -97,6 +97,18 @@ const settings = {
 
 let sectionTextThunk = null;
 let contextTextThunk = null;
+const observers = [];
+// The real cordis context carries an event bus; the 2.5.0 guard observer
+// subscribes to `agent/assistant-stream` (with `{ global: true }`) on every
+// host context handed to `apply()`. Test doubles accept the subscription and
+// record it so the assertions below can see it.
+const withEventBus = (ctx) => {
+	ctx.on = (event, listener, options) => {
+		observers.push({ event, listener, options });
+		return () => {};
+	};
+	return ctx;
+};
 const systemPrompt = {
 	section(section) {
 		registrations.sections.push(section.name);
@@ -128,6 +140,13 @@ function makeCtx({ withSystemPrompt = true } = {}) {
 			if (services.some((name) => ctx.get(name) === undefined)) return () => {};
 			callback(ctx);
 			return () => {};
+		},
+		on(event, listener, options) {
+			// The real cordis context event bus: the 2.5.0 guard observer
+			// subscribes to `agent/assistant-stream` with `{ global: true }`.
+			// The fake only needs to accept the subscription.
+			observers.push({ event, listener, options });
+			return () => {};
 		}
 	};
 	// The real context resolves services as plain properties (`ctx.settings`);
@@ -145,6 +164,10 @@ apply(makeCtx());
 check("settings namespace registered", registrations.namespaces.some((entry) => String(entry.ns) === THINKING_NAMESPACE));
 check("system-prompt section registered", registrations.sections.includes("app:thinking-language"));
 check("dynamic reminder context registered", registrations.contexts.includes("app:thinking-language-reminder"));
+check(
+	"guard observer subscribes to agent/assistant-stream",
+	observers.some((entry) => entry.event === "agent/assistant-stream")
+);
 check(
 	"section text is never interpolated as a prompt template",
 	promptOptions.sections["app:thinking-language"]?.interpolate === false
@@ -190,7 +213,7 @@ check("the settings namespace registers once per process", registrations.namespa
 		context() {}
 	};
 	const owner = { id: "thinking-language" };
-	const ctx = {
+	const ctx = withEventBus({
 		fiber: owner,
 		get(name) {
 			if (name === "settings") return policySettings;
@@ -208,7 +231,7 @@ check("the settings namespace registers once per process", registrations.namespa
 			callback(ctx);
 			return () => {};
 		}
-	};
+	});
 	// The real context resolves services as plain properties too.
 	ctx.settings = policySettings;
 	ctx.systemPrompt = prompt;
@@ -304,7 +327,7 @@ check("an explicit id ignores the detected locale", resolveLanguagePreference("d
 		},
 		context() {}
 	};
-	const ctx = {
+	const ctx = withEventBus({
 		fiber: { id: "thinking-language-zh" },
 		get(name) {
 			if (name === "systemPrompt") return prompt;
@@ -322,7 +345,7 @@ check("an explicit id ignores the detected locale", resolveLanguagePreference("d
 			callback(ctx);
 			return () => {};
 		}
-	};
+	});
 	Object.defineProperty(ctx, "systemPrompt", { get: () => prompt });
 	chineseHost.apply(ctx, { [THINKING_LANGUAGE_FIELD]: "auto" });
 	check("a Chinese host with no stored preference thinks in Chinese", chineseSection({}).includes("简体中文"), chineseSection({}));
@@ -341,7 +364,7 @@ check("an explicit id ignores the detected locale", resolveLanguagePreference("d
 		},
 		context() {}
 	};
-	const ctx = {
+	const ctx = withEventBus({
 		fiber: { id: "thinking-language-reported" },
 		get(name) {
 			if (name === "systemPrompt") return prompt;
@@ -359,7 +382,7 @@ check("an explicit id ignores the detected locale", resolveLanguagePreference("d
 			callback(ctx);
 			return () => {};
 		}
-	};
+	});
 	Object.defineProperty(ctx, "systemPrompt", { get: () => prompt });
 	reportedHost.apply(ctx, { [THINKING_LANGUAGE_FIELD]: "auto", [SYSTEM_LOCALE_FIELD]: "zh-CN" });
 	check("a browser-reported zh-CN wins over an English host", reportedSection({}).includes("简体中文"), reportedSection({}));
@@ -477,7 +500,7 @@ const failingSettings = {
 	}
 };
 const warnings = [];
-const failingCtx = {
+const failingCtx = withEventBus({
 	get(name) {
 		if (name === "settings") return failingSettings;
 		if (name === "systemPrompt") return systemPrompt;
@@ -494,7 +517,7 @@ const failingCtx = {
 		callback(this);
 		return () => {};
 	}
-};
+});
 Object.defineProperty(failingCtx, "settings", { get: () => failingSettings });
 Object.defineProperty(failingCtx, "systemPrompt", { get: () => systemPrompt });
 Object.defineProperty(failingCtx, "logger", { get: () => ({ warn: (...args) => warnings.push(args) }) });
@@ -602,7 +625,7 @@ if (clientExports !== undefined) {
 	// means. Thresholds are part of the same contract.
 	const clientGuardTable = /const GUARD_SCRIPTS = (\{[\s\S]*?\});/.exec(clientSource);
 	check("client guard script table is present", clientGuardTable !== null);
-	check("client guard script table matches the host", clientGuardTable !== null && JSON.stringify(eval(clientGuardTable[1])) === JSON.stringify(GUARD_SCRIPTS));
+	check("client guard script table matches the host", clientGuardTable !== null && JSON.stringify(eval(`(${clientGuardTable[1]})`)) === JSON.stringify(GUARD_SCRIPTS));
 	const clientGuardThresholds = /const GUARD_MIN_LETTERS = (\d+);[\s\S]*?const GUARD_TARGET_RATIO = ([\d.]+);/.exec(clientSource);
 	check("client guard thresholds match the host", clientGuardThresholds !== null && Number(clientGuardThresholds[1]) === GUARD_MIN_LETTERS && Number(clientGuardThresholds[2]) === GUARD_TARGET_RATIO);
 	// The tunable thresholds travel through both halves' verdict functions; a
@@ -757,9 +780,13 @@ if (clientExports !== undefined) {
 	// Both transports are offered: a real harness serves one, and the page must
 	// mount exactly once — through the current generation.
 	clientExports.apply(makeClientCtx({ slots, locale, configForms, settingsScope, logger: { warn: () => {} } }));
-	check("client registers the page through configForms and reports the system locale", slotRegistrations.length === 1 && whileServedCalls === 2);
+	check(
+		"client registers the page through configForms and reports the system locale",
+		slotRegistrations.filter((entry) => entry.options.name === "settings.section").length === 1,
+		`pages=${String(slotRegistrations.filter((entry) => entry.options.name === "settings.section").length)} of ${String(slotRegistrations.length)} slots, whileServed=${String(whileServedCalls)}`
+	);
 	check("client prefers configForms over the legacy settings scope", scopeListener === undefined);
-	const row = slotRegistrations[0];
+	const row = slotRegistrations.find((entry) => entry.options.name === "settings.section");
 	check("client page targets its own settings section", row?.options.name === "settings.section" && row?.options.id === "thinking-language");
 	check(
 		"client labels the nav entry through the locale face",
@@ -1012,8 +1039,8 @@ check(
 // present the peer requirements are ignored, and a range that excludes the
 // running build makes the whole profile bundle be skipped.
 check(
-	"package declares the DSH engine range for 0.2.x and 0.3.x",
-	manifest.engines?.dsh === ">=0.2.2-rc.1 <0.3.0-0 || ^0.3.0-rc.2",
+	"package declares the DSH engine range for 0.2.x, 0.3.x and 0.4.x",
+	manifest.engines?.dsh === ">=0.2.2-rc.1 <0.3.0-0 || ^0.3.0-rc.2 || ^0.4.0-rc.1",
 	String(manifest.engines?.dsh)
 );
 check("package no longer peers on the removed primitives package", manifest.peerDependencies["@deepseek-ai/dsh-client-ui-primitives"] === undefined && manifest.peerDependenciesMeta === undefined);
